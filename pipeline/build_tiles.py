@@ -39,6 +39,47 @@ from shapely.strtree import STRtree
 from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
 
+ODBL_URL = "https://opendatacommons.org/licenses/odbl/1-0/"
+INFO_SOURCES = [
+    {
+        "name": "Overture Maps Foundation - temas Buildings y Base land_use (ODbL 1.0, release 2026-12-16.0) y crédito de subfuentes",
+        "url": "https://docs.overturemaps.org/attribution/",
+    },
+    {
+        "name": "© OpenStreetMap contributors - calles, parques, height y building:levels vía Overpass API (ODbL 1.0)",
+        "url": "https://www.openstreetmap.org/copyright",
+    },
+    {
+        "name": "Fuente: INEGI, Modelos Digitales de Elevación tipo superficie y terreno 1.5 m, F14D81 (2025) - Términos de Libre Uso",
+        "url": "https://www.inegi.org.mx/inegi/terminos.html",
+    },
+    {
+        "name": "Google Open Buildings 2.5D Temporal, 2023 (CC BY 4.0 u ODbL 1.0, a elección del usuario)",
+        "url": "https://sites.research.google/gr/open-buildings/temporal/",
+    },
+    {
+        "name": "Copernicus DEM GLO-30 (N20 W099) vía AWS Open Data - licencia COP-DEM GLO-30-F (PDF)",
+        "url": (
+            "https://dataspace.copernicus.eu/sites/default/files/media/files/"
+            "2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf"
+        ),
+    },
+]
+# Subfuentes contadas en la columna `sources` de Overture para este cuadro. Avisos de Copernicus: Art. 6(b) y 6(c), literales.
+INFO_ATTRIBUTION = (
+    f"Bases derivadas bajo ODbL 1.0 ({ODBL_URL}): © OpenStreetMap contributors, © Overture Maps Foundation. "
+    "Edificios: tema Buildings de Overture (ODbL 1.0), con subfuentes Global ML Building Footprints de Microsoft / "
+    "Microsoft ML Buildings (ODbL 1.0), Google Open Buildings (CC BY 4.0) y OpenStreetMap (ODbL 1.0). "
+    "Calles y parques: © OpenStreetMap contributors (ODbL 1.0) vía Overpass API, con parques de Overture land_use. "
+    "Fuente: INEGI, Modelos Digitales de Elevación tipo superficie y terreno 1.5 m, F14D81 "
+    "(metadatos 2025-06-25, 2025-09-25 y 2025-10-27): alturas calculadas por este proyecto (no por INEGI), sin aval de INEGI. "
+    "Google Open Buildings 2.5D Temporal 2023: CC BY 4.0 u ODbL 1.0 a elección. "
+    "Relieve GLO-30 modificado: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and "
+    "© Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. "
+    "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability "
+    "for any use of the Copernicus WorldDEM-30 (sin aval oficial)."
+)
+
 NUM_RE = re.compile(r"^\s*(-?\d+(?:[.,]\d+)?)\s*(?:m|mt|mts|meters?)?\s*$", re.I)
 DEFAULT_FLOOR_M = 3.0
 DEFAULT_FALLBACK_H = 3.0
@@ -673,10 +714,8 @@ def write_pmtiles(
             "type": "overlay",
             "version": "1",
             "description": "Pachuca de Soto vector layers (buildings, roads, parks)",
-            "attribution": (
-                "Buildings Overture Maps Foundation & OpenStreetMap contributors (ODbL); "
-                "roads and parks (c) OpenStreetMap contributors (ODbL)."
-            ),
+            "attribution": INFO_ATTRIBUTION,
+            "license": ODBL_URL,
             "vector_layers": [
                 {
                     "id": "buildings",
@@ -805,35 +844,10 @@ def main():
         },
         # No tag and no measurement: drawn at DEFAULT_FALLBACK_H.
         "estimated_heights": b_stats["source_breakdown"]["estimated"],
-        "sources": [
-            {
-                "name": "Overture Maps Foundation - Buildings and Base land_use (release 2026-12-16.0)",
-                "url": "https://docs.overturemaps.org/attribution/",
-            },
-            {
-                "name": "OpenStreetMap contributors - highways, leisure=park, height and building:levels via Overpass API",
-                "url": "https://www.openstreetmap.org/copyright",
-            },
-            {
-                "name": "INEGI, Modelos Digitales de Elevación tipo superficie y terreno 1.5 m, F14D81 (2025): alturas calculadas por este proyecto, no por INEGI",
-                "url": "https://www.inegi.org.mx/app/mapas/",
-            },
-            {
-                "name": "Google Open Buildings 2.5D Temporal, 2023 (CC BY 4.0 / ODbL 1.0)",
-                "url": "https://sites.research.google/gr/open-buildings/temporal/",
-            },
-            {
-                "name": "Copernicus DEM GLO-30 (N20 W099) via AWS Open Data",
-                "url": "https://registry.opendata.aws/copernicus-dem/",
-            },
-        ],
+        "license": ODBL_URL,
+        "sources": INFO_SOURCES,
         "dem": None if args.no_dem else {"minzoom": args.dem_minzoom, "maxzoom": args.dem_maxzoom},
-        "attribution": (
-            "Buildings: Overture Maps Foundation (ODbL) and OpenStreetMap contributors (ODbL 1.0); "
-            "Building heights: own calculation from INEGI elevation models (2025) and Google Open Buildings 2.5D Temporal (2023); "
-            "Roads and parks: (c) OpenStreetMap contributors (ODbL 1.0), data via Overpass API; "
-            "Elevation: Copernicus DEM GLO-30 (COP-DEM GLO-30 licence)."
-        ),
+        "attribution": INFO_ATTRIBUTION,
     }
     args.info_out.parent.mkdir(parents=True, exist_ok=True)
     args.info_out.write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

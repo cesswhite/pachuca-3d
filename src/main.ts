@@ -356,8 +356,8 @@ function renderSources(): void {
   const info = atlas?.getInfo();
   if (!info) {
     countsBox.hidden = true;
-    attributionText.textContent = 'Cartografía local · sin metadatos';
-    sourcesAttribution.textContent = 'info.json todavía no está disponible. Los datos geográficos y modelos se cargan solo desde archivos locales.';
+    attributionText.textContent = '© OpenStreetMap contributors, Overture Maps Foundation';
+    sourcesAttribution.textContent = 'info.json todavía no está disponible. Los datos geográficos y modelos se cargan desde archivos estáticos del sitio.';
     sourcesList.replaceChildren();
     return;
   }
@@ -370,7 +370,7 @@ function renderSources(): void {
     const note = `${share} % de los edificios no tiene altura en ninguna fuente y se dibuja a 3 m.`;
     document.querySelectorAll('.heights-share').forEach((el) => { el.textContent = note; });
   }
-  attributionText.textContent = info.attribution.trim() || 'Atlas local Pachuca de Soto';
+  attributionText.textContent = '© OpenStreetMap contributors, Overture Maps Foundation';
   sourcesAttribution.textContent = info.attribution.trim() || 'Sin texto de atribución declarado en info.json.';
 
   sourcesList.replaceChildren();

@@ -482,7 +482,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 /* Atribución */
 .attribution-bar {
   position: fixed;
-  z-index: 17;
+  z-index: 19;
   left: max(12px, env(safe-area-inset-left));
   right: max(12px, env(safe-area-inset-right));
   bottom: max(6px, env(safe-area-inset-bottom));
@@ -516,7 +516,12 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
   bottom: calc(max(6px, env(safe-area-inset-bottom)) + 26px);
-  width: min(340px, calc(100vw - 24px));
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - 44px);
+  max-height: calc(100dvh - 44px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
   background: var(--card-solid);
   border: 1px solid var(--hairline);
   border-radius: 6px;
@@ -527,8 +532,9 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .sources-title { font-family: var(--serif); font-size: 15px; font-weight: 650; margin-bottom: 6px; }
 .sources-attr { margin: 0 0 8px; color: var(--ink-soft); line-height: 1.45; }
 .sources-list { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
-.sources-list a { color: var(--terra-deep); text-decoration: none; font-weight: 600; }
-.sources-list a:hover { text-decoration: underline; }
+.sources-list a, .sources-legal a { color: var(--terra-deep); text-decoration: none; font-weight: 600; }
+.sources-list a:hover, .sources-legal a:hover { text-decoration: underline; }
+.sources-legal { margin: 0 0 8px; font-size: 11px; color: var(--ink-soft); line-height: 1.45; }
 .sources-note { margin: 0; font-size: 10.5px; color: var(--ink-faint); line-height: 1.45; }
 
 /* Popup de edificios */

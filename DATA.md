@@ -102,15 +102,16 @@ Exact contract keys (verified programmatically):
   "bbox": [-98.795, 20.05, -98.71, 20.155],
   "counts": {"buildings": 129146, "roads": 17164, "parks": 297},
   "estimated_heights": 15280,
+  "license": "https://opendatacommons.org/licenses/odbl/1-0/",
   "sources": [
-    {"name": "Overture Maps Foundation - Buildings and Base land_use (release 2026-12-16.0)", "url": "https://docs.overturemaps.org/attribution/"},
-    {"name": "OpenStreetMap contributors - highways, leisure=park, height and building:levels via Overpass API", "url": "https://www.openstreetmap.org/copyright"},
-    {"name": "INEGI, Modelos Digitales de Elevación tipo superficie y terreno 1.5 m, F14D81 (2025): alturas calculadas por este proyecto, no por INEGI", "url": "https://www.inegi.org.mx/app/mapas/"},
-    {"name": "Google Open Buildings 2.5D Temporal, 2023 (CC BY 4.0 / ODbL 1.0)", "url": "https://sites.research.google/gr/open-buildings/temporal/"},
-    {"name": "Copernicus DEM GLO-30 (N20 W099) via AWS Open Data", "url": "https://registry.opendata.aws/copernicus-dem/"}
+    {"name": "Overture Maps Foundation - temas Buildings y Base land_use (ODbL 1.0, release 2026-12-16.0) y crédito de subfuentes", "url": "https://docs.overturemaps.org/attribution/"},
+    {"name": "© OpenStreetMap contributors - calles, parques, height y building:levels vía Overpass API (ODbL 1.0)", "url": "https://www.openstreetmap.org/copyright"},
+    {"name": "Fuente: INEGI, Modelos Digitales de Elevación tipo superficie y terreno 1.5 m, F14D81 (2025) - Términos de Libre Uso", "url": "https://www.inegi.org.mx/inegi/terminos.html"},
+    {"name": "Google Open Buildings 2.5D Temporal, 2023 (CC BY 4.0 u ODbL 1.0, a elección del usuario)", "url": "https://sites.research.google/gr/open-buildings/temporal/"},
+    {"name": "Copernicus DEM GLO-30 (N20 W099) vía AWS Open Data - licencia COP-DEM GLO-30-F (PDF)", "url": "https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf"}
   ],
   "dem": {"minzoom": 10, "maxzoom": 13},
-  "attribution": "Buildings: Overture Maps Foundation (ODbL) and OpenStreetMap contributors (ODbL 1.0); Building heights: own calculation from INEGI elevation models (2025) and Google Open Buildings 2.5D Temporal (2023); Roads and parks: (c) OpenStreetMap contributors (ODbL 1.0), data via Overpass API; Elevation: Copernicus DEM GLO-30 (COP-DEM GLO-30 licence)."
+  "attribution": "Bases derivadas bajo ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/): © OpenStreetMap contributors, © Overture Maps Foundation. Edificios: tema Buildings de Overture (ODbL 1.0), con subfuentes Global ML Building Footprints de Microsoft / Microsoft ML Buildings (ODbL 1.0), Google Open Buildings (CC BY 4.0) y OpenStreetMap (ODbL 1.0). Calles y parques: © OpenStreetMap contributors (ODbL 1.0) vía Overpass API, con parques de Overture land_use. Fuente: INEGI, Modelos Digitales de Elevación tipo superficie y terreno 1.5 m, F14D81 (metadatos 2025-06-25, 2025-09-25 y 2025-10-27): alturas calculadas por este proyecto (no por INEGI), sin aval de INEGI. Google Open Buildings 2.5D Temporal 2023: CC BY 4.0 u ODbL 1.0 a elección. Relieve GLO-30 modificado: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30 (sin aval oficial)."
 }
 ```
 
@@ -168,13 +169,15 @@ All heights come from real source attributes or explicitly labeled deterministic
 
 1. **Overture Maps Foundation**, release `2026-12-16.0`, themes `buildings` (`type=building`) and `base` (`type=land_use`).
    - Attribution guide: `https://docs.overturemaps.org/attribution/`
-   - Credit: `© Overture Maps Foundation` plus underlying data providers (ODbL 1.0 obligations for buildings and OSM-derived land use).
+   - Credit: `© Overture Maps Foundation` plus the providers present in this extract (`sources` column, one per footprint): `Microsoft ML Buildings` 82,747 (ODbL 1.0), `Google Open Buildings` 31,611 (CC BY 4.0) and OpenStreetMap 14,788 (ODbL 1.0). The whole derived database is shared under ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 2. **OpenStreetMap contributors**, via public Overpass API (ODbL 1.0).
    - Copyright/license: `https://www.openstreetmap.org/copyright`
    - Required UI credit: `© OpenStreetMap contributors`.
 3. **Copernicus DEM GLO-30** (`COP-DEM_GLO-30`, AWS Open Data bucket `copernicus-dem-30m`).
    - `https://registry.opendata.aws/copernicus-dem/` and `https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM`
-   - Credit: `Copernicus DEM GLO-30` (European Space Agency / European Union, COP-DEM GLO-30 licence).
+   - Licence COP-DEM GLO-30-F: https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf
+   - Modified product (reprojected, resampled, height rounded): `produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved`
+   - `The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30`
 4. **Reloj Monumental metadata**: Spanish Wikipedia (`https://es.wikipedia.org/wiki/Reloj_Monumental_de_Pachuca`, CC BY-SA 4.0) and OSM way `207202263` (ODbL).
 
 ## Blockers encountered and fallbacks used (explicit, no mock)

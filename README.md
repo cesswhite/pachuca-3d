@@ -78,10 +78,19 @@ Este override depende del ID de elemento de este PMTiles en particular; si se re
 
 ## Licencias
 
-- **Código**: MIT (`LICENSE`).
-- **Modelos 3D propios** (`public/landmarks/`): CC BY 4.0, crédito a groobybugs.
-- **Datos** (`public/data/`, `pipeline/source/`): derivados de OpenStreetMap y Overture Maps, bajo ODbL 1.0. © OpenStreetMap contributors.
-- **Alturas de edificios**: cálculo de este proyecto. Fuente: INEGI, Modelos Digitales de Elevación tipo superficie y terreno 1.5 m, 2025 (términos de libre uso); Google Open Buildings 2.5D Temporal, 2023 (ODbL 1.0).
-- **Relieve**: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y ESA.
+El alcance completo está en `LICENSE`; el panel «Fuentes» del visor muestra los mismos avisos (`public/data/info.json`).
+
+- **Código**: MIT.
+- **Modelos 3D propios** (`public/landmarks/`) **y texturas propias** (`public/textures/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), crédito a groobybugs.
+- **Datos** (`public/data/`, `pipeline/source/`): bases derivadas de © OpenStreetMap contributors y © Overture Maps Foundation, bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- **Subfuentes de los edificios de Overture** (columna `sources`, versión `2026-12-16.0`): 82,747 huellas de `Microsoft ML Buildings` (ODbL 1.0), 31,611 de `Google Open Buildings` (CC BY 4.0) y 14,788 de OpenStreetMap (ODbL 1.0).
+- **Alturas de edificios**: cálculo de este proyecto. Fuente: INEGI, Modelos Digitales de Elevación tipo superficie y terreno 1.5 m, F14D81, 2025 ([Términos de Libre Uso](https://www.inegi.org.mx/inegi/terminos.html)); Google Open Buildings 2.5D Temporal, 2023 (CC BY 4.0 u ODbL 1.0, a elección del usuario).
+- **Relieve** (`public/data/dem/`): Copernicus DEM GLO-30 modificado (reproyección, remuestreo y redondeo de la altura), licencia COP-DEM GLO-30-F ([PDF oficial](https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf)):
+  - Fuente: `© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved`
+  - Producto modificado: `produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved`
+  - Responsabilidad: `The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30`
+  - Sin aval oficial del proveedor, del licenciante ni del programa Copernicus; estas obligaciones pasan a quien reutilice el relieve.
+- **Reloj Monumental**: la descripción de `pipeline/landmarks_seed.json` toma una frase de [Wikipedia en español](https://es.wikipedia.org/wiki/Reloj_Monumental_de_Pachuca), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- **Bibliotecas y tipografías**: textos completos en `LICENCIAS.txt`, que se genera con `pnpm build` y se enlaza desde el panel «Fuentes».
 
 Proyecto independiente, sin aval de INEGI ni de las demás fuentes. Tráfico, partidos y vuelos son simulación; las fachadas son una recreación.
