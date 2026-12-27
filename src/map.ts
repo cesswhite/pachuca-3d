@@ -3,17 +3,16 @@ import type { GeoJSONSource, LayerSpecification } from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
 import { openArchive } from './archive';
 import {
-  HEIGHT_LABELS,
   INITIAL_PITCH,
   INITIAL_ZOOM,
   PILOT_BBOX,
-  formatHeight,
   parseCityInfo,
   parseLandmarks,
   pickFocusCenter,
   resolveLocalUrl,
   toHeightSource,
 } from './data';
+import { formatLocaleHeight, onLocaleChange, t } from './i18n';
 import { Landmarks3DLayer } from './models3d';
 import { DISTRICT_LAYER_ID, District3DLayer, collectHiddenBuildingIds } from './district';
 import type { CityChunksLayer } from './cityChunks';
@@ -94,6 +93,7 @@ export interface PopupAvoidRect {
 
 const POPUP_AVOID_SELECTORS = [
   '.map-controls',
+  '.lang-switcher',
   '.brand-plate',
   '.legend-card',
   '.places-panel',
@@ -155,9 +155,21 @@ type ButtonGoal = { center: [number, number]; zoom: number; pitch: number; beari
 const LANDMARK_INTERACTIVE_LAYERS = ['landmarks-halo', 'landmarks-dot', 'landmarks-label'];
 const EMPTY_DISTRICT_IDS: readonly number[] = [];
 
-const SOURCE_LABELS: Record<HeightSource | 'unknown', string> = {
-  ...HEIGHT_LABELS,
-  measured: 'Altura registrada',
+type PopupSourceKey =
+  | 'popup.source.measured'
+  | 'popup.source.floors'
+  | 'popup.source.inegi'
+  | 'popup.source.google'
+  | 'popup.source.estimated'
+  | 'popup.source.unknown';
+
+const POPUP_SOURCE_KEYS: Record<HeightSource | 'unknown', PopupSourceKey> = {
+  measured: 'popup.source.measured',
+  floors: 'popup.source.floors',
+  inegi: 'popup.source.inegi',
+  google: 'popup.source.google',
+  estimated: 'popup.source.estimated',
+  unknown: 'popup.source.unknown',
 };
 
 export class AtlasController {
@@ -653,7 +665,7 @@ export class AtlasController {
 
   toggleRelief(): boolean {
     if (!this.status.dem.available || !this.info?.dem) {
-      this.cb.onToast(this.status.dem.reason || 'El relieve Terrarium local aún no está disponible en data/dem/');
+      this.cb.onToast(this.status.dem.reason || t('controls.reliefToastUnavailable'));
       return false;
     }
     this.applyTerrain(!this.reliefEnabled);
@@ -768,11 +780,15 @@ export class AtlasController {
     const el = document.createElement('div');
     el.className = 'map-popup-card';
     const title = document.createElement('strong');
-    title.textContent = 'Edificio';
     const heightLine = document.createElement('span');
-    heightLine.textContent = h !== null ? `Altura: ${formatHeight(h)}` : 'Altura no indicada en el dato';
     const sourceLine = document.createElement('small');
-    sourceLine.textContent = `Fuente de altura: ${SOURCE_LABELS[src]}`;
+    const fillPopupText = (): void => {
+      title.textContent = t('popup.building');
+      heightLine.textContent =
+        h !== null ? t('popup.height', { height: formatLocaleHeight(h) }) : t('popup.heightUnknown');
+      sourceLine.textContent = t('popup.heightSource', { source: t(POPUP_SOURCE_KEYS[src]) });
+    };
+    fillPopupText();
     el.append(title, heightLine, sourceLine);
     this.popup?.remove();
     const map = this.map;
@@ -796,11 +812,16 @@ export class AtlasController {
       const p = findFreePopupPosition(pos.x, pos.y, container.offsetWidth, container.offsetHeight, width, height, avoid);
       container.style.transform = `translate(${p.x}px, ${p.y}px)`;
     };
+    const unsubscribeLocale = onLocaleChange(() => {
+      fillPopupText();
+      placePopup();
+    });
     placePopup();
     map.on('move', placePopup);
     map.on('terrain', placePopup);
     map.on('resize', placePopup);
     popup.on('close', () => {
+      unsubscribeLocale();
       map.off('move', placePopup);
       map.off('terrain', placePopup);
       map.off('resize', placePopup);

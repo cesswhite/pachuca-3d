@@ -12,11 +12,11 @@
   </head>
   <body>
     <div id="app">
-      <div id="map" role="application" aria-label="Mapa tridimensional de Pachuca de Soto"></div>
+      <div id="map" role="application" aria-label="Mapa tridimensional de Pachuca de Soto" data-i18n-aria="map.ariaLabel"></div>
 
       <header class="brand-plate">
         <div class="brand-rule" aria-hidden="true"></div>
-        <div class="brand-eyebrow">Hidalgo · Atlas urbano local</div>
+        <div class="brand-eyebrow" data-i18n="brand.eyebrow">Hidalgo · Atlas urbano local</div>
         <h1 class="brand-title">Pachuca</h1>
         <div class="brand-sub">
           <span>de Soto</span>
@@ -25,11 +25,41 @@
         </div>
       </header>
 
-      <aside class="legend-card" id="legend-card" aria-label="Leyenda del mapa">
+      <div class="lang-switcher" id="lang-switcher">
+        <button id="lang-toggle" class="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="lang-menu" aria-label="Idioma" title="Idioma" data-i18n-aria="lang.ariaLabel" data-i18n-title="lang.ariaLabel">
+          <svg class="lang-globe" viewBox="0 0 18 18" aria-hidden="true">
+            <circle cx="9" cy="9" r="6.8" fill="none" stroke="currentColor" stroke-width="1.35"/>
+            <ellipse cx="9" cy="9" rx="3.1" ry="6.8" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M2.6 6.7h12.8M2.6 11.3h12.8" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          </svg>
+          <span id="lang-current" class="lang-code">ES</span>
+          <svg class="lang-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="lang-menu" class="lang-menu" role="menu" aria-label="Seleccionar idioma" data-i18n-aria="lang.menuAria" hidden>
+          <button type="button" class="lang-option is-active" role="menuitemradio" aria-checked="true" data-lang="es">
+            <span class="lang-opt-code">ES</span>
+            <span class="lang-opt-label">Español</span>
+          </button>
+          <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="nhe">
+            <span class="lang-opt-code">NAH</span>
+            <span class="lang-opt-label">Nahuatl (Huasteca)</span>
+          </button>
+          <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="en">
+            <span class="lang-opt-code">EN</span>
+            <span class="lang-opt-label">English</span>
+          </button>
+          <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="pt">
+            <span class="lang-opt-code">PT</span>
+            <span class="lang-opt-label">Português</span>
+          </button>
+        </div>
+      </div>
+
+      <aside class="legend-card" id="legend-card" aria-label="Leyenda del mapa" data-i18n-aria="legend.ariaLabel">
         <div class="detail-switch-block">
-          <div class="detail-switch" role="group" aria-label="Modo de representación de los edificios">
-            <button type="button" id="btn-fachadas" class="detail-mode-btn is-active" data-detail-mode="fachadas" aria-pressed="true">Fachadas</button>
-            <button type="button" id="btn-alturas" class="detail-mode-btn" data-detail-mode="alturas" aria-pressed="false">Alturas</button>
+          <div class="detail-switch" role="group" aria-label="Modo de representación de los edificios" data-i18n-aria="legend.modeGroupAria">
+            <button type="button" id="btn-fachadas" class="detail-mode-btn is-active" data-detail-mode="fachadas" aria-pressed="true" data-i18n="legend.modeFacades">Fachadas</button>
+            <button type="button" id="btn-alturas" class="detail-mode-btn" data-detail-mode="alturas" aria-pressed="false" data-i18n="legend.modeHeights">Alturas</button>
           </div>
           <p class="detail-caption" id="detail-caption">Toda la ciudad · recreación</p>
         </div>
@@ -37,42 +67,42 @@
           <span class="legend-mini-swatches" aria-hidden="true">
             <i style="background:#99958f"></i><i style="background:#d9d2c6"></i><i style="background:#b8523a"></i>
           </span>
-          <span>Leyenda</span>
+          <span data-i18n="legend.toggle">Leyenda</span>
           <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         </button>
         <div id="legend-body" class="legend-body">
           <div id="facades-legend" class="facades-legend">
             <ul class="legend-list facades-list">
-              <li><span class="sw sw-facade-marfil" style="background:#ebe5d6"></span><span>Marfil y arena</span></li>
-              <li><span class="sw sw-facade-ladrillo" style="background:#ce9476"></span><span>Terracota y ladrillo</span></li>
-              <li><span class="sw sw-facade-durazno" style="background:#e8d8a0"></span><span>Amarillo y rosa</span></li>
-              <li><span class="sw sw-facade-gris" style="background:#c3d5df"></span><span>Azul, salvia y block</span></li>
-              <li><span class="sw sw-park" style="background:#b6cd9f"></span><span>Áreas verdes y arbolado OSM</span></li>
+              <li><span class="sw sw-facade-marfil" style="background:#ebe5d6"></span><span data-i18n="legend.facadeIvory">Marfil y arena</span></li>
+              <li><span class="sw sw-facade-ladrillo" style="background:#ce9476"></span><span data-i18n="legend.facadeTerracotta">Terracota y ladrillo</span></li>
+              <li><span class="sw sw-facade-durazno" style="background:#e8d8a0"></span><span data-i18n="legend.facadeYellowPink">Amarillo y rosa</span></li>
+              <li><span class="sw sw-facade-gris" style="background:#c3d5df"></span><span data-i18n="legend.facadeBlueSage">Azul, salvia y block</span></li>
+              <li><span class="sw sw-park" style="background:#b6cd9f"></span><span data-i18n="legend.facadeParksOsm">Áreas verdes y arbolado OSM</span></li>
             </ul>
-            <p class="legend-note">Fachadas recreadas por algoritmo, no levantadas en campo. <span class="heights-share">Alturas medidas por satélite donde hay dato.</span> Tráfico, partidos y vuelos son simulación, no en vivo.</p>
+            <p class="legend-note" id="facades-note">Fachadas recreadas por algoritmo, no levantadas en campo. <span class="heights-share">Alturas medidas por satélite donde hay dato.</span> Tráfico, partidos y vuelos son simulación, no en vivo.</p>
           </div>
           <div id="heights-legend" hidden>
             <ul class="legend-list">
-              <li><span class="sw sw-measured"></span><span>Altura registrada</span></li>
-              <li><span class="sw sw-floors"></span><span>Según número de pisos</span></li>
-              <li><span class="sw sw-inegi"></span><span>Medida en imágenes de INEGI (2017)</span></li>
-              <li><span class="sw sw-google"></span><span>Medida por satélite, Google (2023)</span></li>
-              <li><span class="sw sw-estimated"></span><span>Sin dato, dibujado a 3 m</span></li>
-              <li><span class="sw sw-park" style="background:#b6cd9f"></span><span>Áreas verdes</span></li>
+              <li><span class="sw sw-measured"></span><span data-i18n="legend.heightMeasured">Altura registrada</span></li>
+              <li><span class="sw sw-floors"></span><span data-i18n="legend.heightFloors">Según número de pisos</span></li>
+              <li><span class="sw sw-inegi"></span><span data-i18n="legend.heightInegi">Medida en imágenes de INEGI (2017)</span></li>
+              <li><span class="sw sw-google"></span><span data-i18n="legend.heightGoogle">Medida por satélite, Google (2023)</span></li>
+              <li><span class="sw sw-estimated"></span><span data-i18n="legend.heightEstimated">Sin dato, dibujado a 3 m</span></li>
+              <li><span class="sw sw-park" style="background:#b6cd9f"></span><span data-i18n="legend.heightParks">Áreas verdes</span></li>
             </ul>
-            <p class="legend-note">Color según el origen de la altura. Error típico de lo medido: unos 1.5 m. <span class="heights-share"></span></p>
+            <p class="legend-note" id="heights-note">Color según el origen de la altura. Error típico de lo medido: unos 1.5 m. <span class="heights-share"></span></p>
           </div>
-          <ul class="legend-list streets-list" aria-label="Colores de calles">
-            <li><span class="sw sw-road-asphalt" style="background:#99958f"></span><span>Asfalto</span></li>
-            <li><span class="sw sw-road-sidewalk" style="background:#d9d2c6"></span><span>Banquetas</span></li>
-            <li><span class="sw sw-road-bus" style="background:#b8523a"></span><span>Corredor Tuzobús</span></li>
-            <li><span class="sw sw-road-avenue" style="background:#c48d24"></span><span>Avenida (vista general)</span></li>
+          <ul class="legend-list streets-list" aria-label="Colores de calles" data-i18n-aria="legend.streetsAria">
+            <li><span class="sw sw-road-asphalt" style="background:#99958f"></span><span data-i18n="legend.streetAsphalt">Asfalto</span></li>
+            <li><span class="sw sw-road-sidewalk" style="background:#d9d2c6"></span><span data-i18n="legend.streetSidewalk">Banquetas</span></li>
+            <li><span class="sw sw-road-bus" style="background:#b8523a"></span><span data-i18n="legend.streetTuzobus">Corredor Tuzobús</span></li>
+            <li><span class="sw sw-road-avenue" style="background:#c48d24"></span><span data-i18n="legend.streetAvenue">Avenida (vista general)</span></li>
           </ul>
-          <p class="legend-life-caption is-on" id="legend-life-caption" data-life="on"><span class="life-dot" aria-hidden="true"></span><span>Tráfico simulado</span></p>
+          <p class="legend-life-caption is-on" id="legend-life-caption" data-life="on"><span class="life-dot" aria-hidden="true"></span><span data-i18n="legend.lifeCaption">Tráfico simulado</span></p>
           <dl class="counts-box" id="counts-box" hidden>
-            <div><dt>Edificios</dt><dd id="count-buildings">0</dd></div>
-            <div><dt>Calles</dt><dd id="count-roads">0</dd></div>
-            <div><dt>Parques</dt><dd id="count-parks">0</dd></div>
+            <div><dt data-i18n="legend.countBuildings">Edificios</dt><dd id="count-buildings">0</dd></div>
+            <div><dt data-i18n="legend.countRoads">Calles</dt><dd id="count-roads">0</dd></div>
+            <div><dt data-i18n="legend.countParks">Parques</dt><dd id="count-parks">0</dd></div>
           </dl>
         </div>
       </aside>
@@ -80,11 +110,11 @@
       <div id="data-banner" class="data-banner" role="status" aria-live="polite" hidden>
         <span class="banner-pulse" aria-hidden="true"></span>
         <span id="data-banner-text" class="banner-text"></span>
-        <button id="data-retry" type="button" class="btn-inline">Reintentar</button>
+        <button id="data-retry" type="button" class="btn-inline" data-i18n="banner.retry">Reintentar</button>
       </div>
 
-      <nav class="map-controls" aria-label="Controles del mapa">
-        <button id="btn-compass" class="ctrl" type="button" aria-label="Orientar al norte" title="Orientar al norte">
+      <nav class="map-controls" aria-label="Controles del mapa" data-i18n-aria="controls.ariaLabel">
+        <button id="btn-compass" class="ctrl" type="button" aria-label="Orientar al norte" title="Orientar al norte" data-i18n-aria="controls.compass" data-i18n-title="controls.compass">
           <svg class="compass-svg" viewBox="0 0 32 32" aria-hidden="true">
             <circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
             <g id="compass-rose">
@@ -95,31 +125,31 @@
           </svg>
         </button>
         <div class="ctrl-pair">
-          <button id="btn-zoom-in" class="ctrl" type="button" aria-label="Acercar" title="Acercar">
+          <button id="btn-zoom-in" class="ctrl" type="button" aria-label="Acercar" title="Acercar" data-i18n-aria="controls.zoomIn" data-i18n-title="controls.zoomIn">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
           <span class="ctrl-sep" aria-hidden="true"></span>
-          <button id="btn-zoom-out" class="ctrl" type="button" aria-label="Alejar" title="Alejar">
+          <button id="btn-zoom-out" class="ctrl" type="button" aria-label="Alejar" title="Alejar" data-i18n-aria="controls.zoomOut" data-i18n-title="controls.zoomOut">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <button id="btn-3d" class="ctrl ctrl-mode is-active" type="button" aria-pressed="true" aria-label="Alternar entre vista 3D y 2D" title="Vista 3D / 2D">3D</button>
-        <button id="btn-vida" class="ctrl ctrl-mode ctrl-vida is-active" type="button" aria-pressed="true" aria-label="Activar o pausar tráfico simulado" title="Activar o pausar tráfico simulado">Vida</button>
-        <button id="btn-relief" class="ctrl" type="button" aria-pressed="false" aria-label="Activar o desactivar relieve del terreno" title="Relieve Terrarium local">
+        <button id="btn-3d" class="ctrl ctrl-mode is-active" type="button" aria-pressed="true" aria-label="Alternar entre vista 3D y 2D" title="Vista 3D / 2D" data-i18n-aria="controls.toggle3dAria" data-i18n-title="controls.toggle3dTitle">3D</button>
+        <button id="btn-vida" class="ctrl ctrl-mode ctrl-vida is-active" type="button" aria-pressed="true" aria-label="Activar o pausar tráfico simulado" title="Activar o pausar tráfico simulado" data-i18n="controls.vida" data-i18n-aria="controls.vidaAria" data-i18n-title="controls.vidaAria">Vida</button>
+        <button id="btn-relief" class="ctrl" type="button" aria-pressed="false" aria-label="Activar o desactivar relieve del terreno" title="Relieve Terrarium local" data-i18n-aria="controls.reliefAria">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 15.5L7.6 6.8l3.1 5 2.2-3.4 4.6 7.1H2.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
         </button>
-        <button id="btn-home" class="ctrl" type="button" aria-label="Volver al centro" title="Volver al centro">
+        <button id="btn-home" class="ctrl" type="button" aria-label="Volver al centro" title="Volver al centro" data-i18n-aria="controls.home" data-i18n-title="controls.home">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><path d="M10 1.8v3M10 15.2v3M1.8 10h3M15.2 10h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
       </nav>
 
       <div class="bottom-dock">
-        <section class="places-panel" id="places-panel" aria-label="Lugares de Pachuca">
+        <section class="places-panel" id="places-panel" aria-label="Lugares de Pachuca" data-i18n-aria="places.ariaLabel">
           <button class="places-toggle" id="places-toggle" type="button" aria-expanded="false" aria-controls="places-body">
             <span class="places-icon" aria-hidden="true">
               <svg viewBox="0 0 20 20"><path d="M10 17.2s5.4-4.8 5.4-9.4a5.4 5.4 0 10-10.8 0c0 4.6 5.4 9.4 5.4 9.4z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="7.8" r="1.9" fill="currentColor"/></svg>
             </span>
-            <span class="places-title">Lugares</span>
+            <span class="places-title" data-i18n="places.title">Lugares</span>
             <span class="places-count" id="places-count">0</span>
             <span class="places-subtitle" id="places-subtitle">Patrimonio y ciudad</span>
             <svg class="chev chev-up" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -127,7 +157,7 @@
           <div id="places-body" class="places-body" hidden>
             <label class="search-wrap">
               <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-              <input id="place-search" type="search" placeholder="Buscar hospital, escuela, nombre..." autocomplete="off" aria-label="Buscar lugar por nombre o tipo" />
+              <input id="place-search" type="search" placeholder="Buscar hospital, escuela, nombre..." autocomplete="off" aria-label="Buscar lugar por nombre o tipo" data-i18n-placeholder="places.searchPlaceholder" data-i18n-aria="places.searchAria" />
             </label>
             <p id="places-empty" class="places-empty" hidden></p>
             <ul id="places-list" class="places-list"></ul>
@@ -135,7 +165,7 @@
         </section>
 
         <article id="place-detail" class="place-detail" aria-live="polite" hidden>
-          <button id="detail-close" class="detail-close" type="button" aria-label="Cerrar detalle del lugar">
+          <button id="detail-close" class="detail-close" type="button" aria-label="Cerrar detalle del lugar" data-i18n-aria="detail.closeAria">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           </button>
           <div class="detail-kicker" id="detail-kicker">Lugar destacado</div>
@@ -146,31 +176,31 @@
             <span class="meta-chip meta-3d" id="detail-model" hidden>Modelo 3D</span>
           </div>
           <div class="detail-actions">
-            <button id="detail-focus" class="btn-primary" type="button">Acercar</button>
-            <a id="detail-source" class="btn-link" target="_blank" rel="noopener noreferrer" hidden>Ver fuente ↗</a>
+            <button id="detail-focus" class="btn-primary" type="button" data-i18n="detail.focus">Acercar</button>
+            <a id="detail-source" class="btn-link" target="_blank" rel="noopener noreferrer" data-i18n="detail.source" hidden>Ver fuente ↗</a>
           </div>
         </article>
       </div>
 
       <footer class="attribution-bar">
-        <button id="sources-toggle" class="attr-btn" type="button" aria-expanded="false" aria-controls="sources-pop">Fuentes</button>
+        <button id="sources-toggle" class="attr-btn" type="button" aria-expanded="false" aria-controls="sources-pop" data-i18n="sources.toggle">Fuentes</button>
         <span class="attr-sep" aria-hidden="true">·</span>
         <span id="attribution-text" class="attr-text">© OpenStreetMap contributors, Overture Maps Foundation</span>
         <div id="sources-pop" class="sources-pop" hidden>
-          <div class="sources-title">Fuentes y licencias</div>
+          <div class="sources-title" data-i18n="sources.title">Fuentes y licencias</div>
           <p id="sources-attribution" class="sources-attr"></p>
           <ul id="sources-list" class="sources-list"></ul>
-          <p class="sources-legal">
+          <p class="sources-legal" id="sources-legal-derived">
             Bases derivadas de Overture y OpenStreetMap bajo
             <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0 ↗</a>.
             Modelos 3D propios y texturas propias bajo
             <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 ↗</a>;
             código fuente bajo MIT (<code>LICENSE</code> en el repositorio); sin aval de INEGI ni de las demás fuentes.
           </p>
-          <p class="sources-legal">
+          <p class="sources-legal" id="sources-legal-libs">
             Bibliotecas y tipografías: <a href="LICENCIAS.txt" target="_blank" rel="noopener noreferrer">LICENCIAS.txt (textos completos) ↗</a>.
           </p>
-          <p class="sources-note">Teselas PMTiles, relieve Terrarium, modelos y texturas se sirven como archivos estáticos desde este mismo sitio web, sin tokens ni peticiones a APIs externas en tiempo de ejecución. Árboles y áreas peatonales: © OpenStreetMap contributors (ODbL 1.0).</p>
+          <p class="sources-note" id="sources-note" data-i18n="sources.note">Teselas PMTiles, relieve Terrarium, modelos y texturas se sirven como archivos estáticos desde este mismo sitio web, sin tokens ni peticiones a APIs externas en tiempo de ejecución. Árboles y áreas peatonales: © OpenStreetMap contributors (ODbL 1.0).</p>
         </div>
       </footer>
 
