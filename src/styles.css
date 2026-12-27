@@ -532,6 +532,14 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .sources-note { margin: 0; font-size: 10.5px; color: var(--ink-faint); line-height: 1.45; }
 
 /* Popup de edificios */
+.maplibregl-popup { z-index: 20; }
+.maplibregl-popup-close-button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
 .maplibregl-popup-content {
   background: var(--card-solid) !important;
   border: 1px solid var(--hairline);

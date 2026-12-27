@@ -85,6 +85,73 @@ export function isSafeExternalUrl(url: string): boolean {
   }
 }
 
+export interface PopupAvoidRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const POPUP_AVOID_SELECTORS = [
+  '.map-controls',
+  '.brand-plate',
+  '.legend-card',
+  '.places-panel',
+  '.place-detail',
+  '.attribution-bar',
+  '.data-banner',
+  '.sources-pop',
+];
+
+/** Hueco libre para la ficha de edificio: dentro de pantalla y sin solapar controles ni tarjetas fijas. */
+export function findFreePopupPosition(
+  anchorX: number,
+  anchorY: number,
+  width: number,
+  height: number,
+  viewWidth: number,
+  viewHeight: number,
+  avoid: readonly PopupAvoidRect[],
+  gap = 6,
+): { x: number; y: number } {
+  const margin = 8;
+  const maxX = Math.max(margin, viewWidth - width - margin);
+  const maxY = Math.max(margin, viewHeight - height - margin);
+  const preferredX = anchorX - width / 2;
+  const preferredY = anchorY - height - 12;
+  const fits = (x: number, y: number): boolean => {
+    for (const r of avoid) {
+      if (x + width > r.left - gap && x < r.right + gap && y + height > r.top - gap && y < r.bottom + gap) return false;
+    }
+    return true;
+  };
+  let best: { x: number; y: number } | null = null;
+  let bestDist = Infinity;
+  const consider = (rawX: number, rawY: number): void => {
+    const x = Math.min(maxX, Math.max(margin, Math.round(rawX)));
+    const y = Math.min(maxY, Math.max(margin, Math.round(rawY)));
+    if (!fits(x, y)) return;
+    const d = (x - preferredX) ** 2 + (y - preferredY) ** 2;
+    if (d < bestDist) {
+      bestDist = d;
+      best = { x, y };
+    }
+  };
+  consider(preferredX, preferredY);
+  consider(anchorX - width - 16, anchorY - height / 2);
+  consider(anchorX + 16, anchorY - height / 2);
+  consider(anchorX - width / 2, anchorY + 14);
+  if (best) return best;
+  const step = 12;
+  for (let y = margin; y <= maxY; y += step) {
+    for (let x = margin; x <= maxX; x += step) consider(x, y);
+  }
+  if (best) return best;
+  return { x: Math.min(maxX, Math.max(margin, Math.round(preferredX))), y: Math.min(maxY, Math.max(margin, Math.round(preferredY))) };
+}
+
+type ButtonGoal = { center: [number, number]; zoom: number; pitch: number; bearing: number };
+
 const LANDMARK_INTERACTIVE_LAYERS = ['landmarks-halo', 'landmarks-dot', 'landmarks-label'];
 const EMPTY_DISTRICT_IDS: readonly number[] = [];
 
@@ -100,6 +167,7 @@ export class AtlasController {
   private items: Landmark[] = [];
   private focusCenter: [number, number];
   private userInteracted = false;
+  private buttonGoal: ButtonGoal | null = null;
   private citySourceAdded = false;
   private hillshadeAdded = false;
   private demSourceAdded = false;
@@ -172,6 +240,7 @@ export class AtlasController {
     const canvas = this.map.getCanvas();
     const markInteracted = () => {
       this.userInteracted = true;
+      this.buttonGoal = null;
     };
     canvas.addEventListener('pointerdown', markInteracted, { passive: true });
     canvas.addEventListener('wheel', markInteracted, { passive: true });
@@ -202,6 +271,7 @@ export class AtlasController {
     cacheTerrainZoom(this.map, (value) => maplibregl.LngLat.convert(value));
     cacheTerrainCoords(this.map);
     keepLineWidthsInMeters(this.map);
+    this.bindTerrainElevationGuard();
     this.map.on('idle', () => {
       // El DEM de destino puede terminar de cargar después del vuelo.
       const ground = this.map.getTerrain() && this.map.queryTerrainElevation(this.map.getCenter());
@@ -520,11 +590,15 @@ export class AtlasController {
       this.demSourceAdded = true;
     }
     this.reliefEnabled = enable;
+    this.map._elevationFreeze = false;
     if (enable) {
       if (typeof elevation === 'number') this.demElevation = elevation;
       this.map.setTerrain({ source: DEM_SOURCE, exaggeration: 1 });
+      // setTerrain recarga el DEM y deja transform.elevation en 0: sin esto la cámara queda bajo el terreno (~2 400 m).
+      this.syncTransformElevation(this.demElevation);
     } else {
       this.map.setTerrain(null);
+      this.syncTransformElevation(0);
     }
     this.ensureHillshade();
     if (this.map.getLayer('relief-hillshade')) {
@@ -534,6 +608,47 @@ export class AtlasController {
     this.modelsLayer?.onTerrainChange(enable ? this.demElevation : undefined);
     this.status.dem = { ...this.status.dem, enabled: enable, available: true };
     this.emitStatus();
+  }
+
+  // MapLibre deja _elevationFreeze=true tras cada easeTo con relieve (solo lo limpia con freezeElevation=true).
+  private bindTerrainElevationGuard(): void {
+    this.map.on('moveend', () => {
+      this.map._elevationFreeze = false;
+      // Al interrumpir otro ease, su moveend sale dentro del easeTo nuevo y isMoving() ya volvió a true en el microtask.
+      if (this.buttonGoal && !this.map.isMoving?.()) queueMicrotask(() => this.settleButtonGoal());
+    });
+    this.map.on('movestart', (e) => {
+      if (e?.originalEvent) this.buttonGoal = null;
+    });
+  }
+
+  /** Al terminar solo una meta de botón (no por gesto ni interrupción) la lleva exacta con la cota ya puesta. */
+  private settleButtonGoal(): void {
+    const goal = this.buttonGoal;
+    if (!goal || this.map.isMoving?.()) return;
+    this.buttonGoal = null;
+    const c = this.map.getCenter();
+    if (Math.abs(this.map.getZoom() - goal.zoom) > 1e-4 || Math.abs(this.map.getPitch() - goal.pitch) > 1e-3
+      || Math.abs(this.map.getBearing() - goal.bearing) > 1e-3
+      || Math.abs(c.lng - goal.center[0]) > 1e-7 || Math.abs(c.lat - goal.center[1]) > 1e-7) {
+      this.map.jumpTo({ center: goal.center, zoom: goal.zoom, pitch: goal.pitch, bearing: goal.bearing });
+    }
+  }
+
+  /** Meta completa de un botón: conserva de la meta anterior lo que este botón no cambia (sin zoom ni centro a medias). */
+  private easeWithGoal(patch: Partial<ButtonGoal>, duration: number): void {
+    const c = this.map.getCenter();
+    const base: ButtonGoal = this.buttonGoal ?? { center: [c.lng, c.lat], zoom: this.map.getZoom(), pitch: this.map.getPitch(), bearing: this.map.getBearing() };
+    const goal: ButtonGoal = { ...base, ...patch, center: patch.center ? [...patch.center] : [...base.center] };
+    this.buttonGoal = goal;
+    this.map.easeTo({ center: goal.center, zoom: goal.zoom, pitch: goal.pitch, bearing: goal.bearing, duration, essential: true, freezeElevation: true });
+  }
+
+  /** Cota del centro sin jumpTo: no detiene un ease en curso ni cambia zoom; también corrige el ease activo. */
+  private syncTransformElevation(ground: number): void {
+    const elev = Number.isFinite(ground) && ground > 0 ? ground : 0;
+    this.map.transform.setElevation(elev);
+    this.map._requestedCameraState?.setElevation(elev);
   }
 
   toggleRelief(): boolean {
@@ -551,12 +666,7 @@ export class AtlasController {
     this.cityChunksLayer?.setMode3D(this.is3d);
     this.vegetationLayer?.setMode3D(this.is3d);
     this.extras?.setExtrasMode3D(this.is3d);
-    this.map.easeTo({
-      pitch: this.is3d ? INITIAL_PITCH : 0,
-      bearing: this.is3d ? this.map.getBearing() : 0,
-      duration: 650,
-      essential: true,
-    });
+    this.easeWithGoal(this.is3d ? { pitch: INITIAL_PITCH } : { pitch: 0, bearing: 0 }, 650);
     this.status.is3d = this.is3d;
     this.syncCoveredBuildings();
     this.emitStatus();
@@ -564,42 +674,40 @@ export class AtlasController {
   }
 
   resetNorthAndPitch(): void {
-    this.map.easeTo({ bearing: 0, pitch: this.is3d ? INITIAL_PITCH : 0, duration: 600, essential: true });
+    this.easeWithGoal({ bearing: 0, pitch: this.is3d ? INITIAL_PITCH : 0 }, 600);
   }
 
   zoomBy(delta: number): void {
-    this.map.easeTo({ zoom: Math.min(20.5, Math.max(11, this.map.getZoom() + delta)), duration: 320, essential: true });
+    const z0 = this.buttonGoal ? this.buttonGoal.zoom : this.map.getZoom();
+    this.easeWithGoal({ zoom: Math.min(20.5, Math.max(11, z0 + delta)) }, 320);
   }
 
   returnToCenter(): void {
     this.userInteracted = false;
-    this.map.easeTo({
-      center: this.focusCenter,
+    this.easeWithGoal({
+      center: [...this.focusCenter],
       zoom: INITIAL_ZOOM,
       pitch: this.is3d ? INITIAL_PITCH : 0,
       bearing: this.is3d ? -14 : 0,
-      duration: 1000,
-      essential: true,
-    });
+    }, 1000);
   }
 
   flyToLandmark(landmark: Landmark, close = false): void {
+    const z0 = this.buttonGoal ? this.buttonGoal.zoom : this.map.getZoom();
     const targetZoom = close
       ? landmark.model
         ? 18.6
         : 18
-      : Math.max(this.map.getZoom(), 16.8);
-    this.map.easeTo({
-      center: landmark.center,
+      : Math.max(z0, 16.8);
+    this.easeWithGoal({
+      center: [...landmark.center],
       zoom: Math.min(20, targetZoom),
       pitch: this.is3d ? (landmark.id === 'cristo-rey' ? 35 : INITIAL_PITCH) : 0,
-      duration: 1050,
-      essential: true,
-    });
+    }, 1050);
   }
 
   flyToPoint(center: [number, number], zoom: number): void {
-    this.map.easeTo({ center, zoom, pitch: this.is3d ? INITIAL_PITCH : 0, duration: 1050, essential: true });
+    this.easeWithGoal({ center: [...center], zoom, pitch: this.is3d ? INITIAL_PITCH : 0 }, 1050);
   }
 
   selectLandmark(id: string | null, flyTo: boolean): Landmark | null {
@@ -667,10 +775,37 @@ export class AtlasController {
     sourceLine.textContent = `Fuente de altura: ${SOURCE_LABELS[src]}`;
     el.append(title, heightLine, sourceLine);
     this.popup?.remove();
-    this.popup = new maplibregl.Popup({ closeButton: true, maxWidth: '240px', offset: 10 })
+    const map = this.map;
+    const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '240px', offset: 10, anchor: 'bottom' })
       .setLngLat(lngLat)
       .setDOMContent(el)
-      .addTo(this.map);
+      .addTo(map);
+    this.popup = popup;
+    const placePopup = (): void => {
+      const container = (popup as unknown as { _container?: HTMLElement })._container;
+      if (!popup.isOpen() || !container) return;
+      const pos = map.project(lngLat);
+      const { width, height } = map.transform;
+      // El edificio salió de pantalla: su ficha no se queda pegada a la orilla.
+      container.style.visibility = pos.x < 0 || pos.y < 0 || pos.x > width || pos.y > height ? 'hidden' : '';
+      const avoid: PopupAvoidRect[] = [];
+      for (const sel of POPUP_AVOID_SELECTORS) {
+        const node = document.querySelector(sel);
+        if (node && node.getClientRects().length > 0) avoid.push(node.getBoundingClientRect());
+      }
+      const p = findFreePopupPosition(pos.x, pos.y, container.offsetWidth, container.offsetHeight, width, height, avoid);
+      container.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    };
+    placePopup();
+    map.on('move', placePopup);
+    map.on('terrain', placePopup);
+    map.on('resize', placePopup);
+    popup.on('close', () => {
+      map.off('move', placePopup);
+      map.off('terrain', placePopup);
+      map.off('resize', placePopup);
+      if (this.popup === popup) this.popup = null;
+    });
   }
 
   async retryAll(): Promise<void> {
