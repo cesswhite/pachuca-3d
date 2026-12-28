@@ -1,12 +1,12 @@
 # Rendimiento y presupuestos de carga
 
-Presupuestos comprobados por `scripts/size-report.mjs`: **JS inicial <= 330 KiB gzip**, **cada GLB <= 250 KiB** y **datos de primera vista <= 1.2 MiB gzip** (excluye `lod1.glb` diferidos, chunks JS diferidos, `data/city.pmtiles` que se consulta por rangos y las teselas opcionales `data/dem/` del relieve). El script imprime tamaño crudo y gzip de cada activo de `dist/` y sale con código 1 si se excede algún presupuesto.
+Presupuestos comprobados por `scripts/size-report.mjs`: **JS inicial <= 340 KiB gzip**, **cada GLB <= 250 KiB** y **datos de primera vista <= 1.2 MiB gzip** (excluye `lod1.glb` diferidos, chunks JS diferidos, `data/city.pmtiles` que se consulta por rangos y las teselas opcionales `data/dem/` del relieve). El script imprime tamaño crudo y gzip de cada activo de `dist/` y sale con código 1 si se excede algún presupuesto.
 
 ## Estado actual
 
 | Medición | Valor | Presupuesto |
 |---|---:|---:|
-| JS inicial gzip | 326.3 KiB | 330 KiB |
+| JS inicial gzip | 326.3 KiB | 340 KiB |
 | Datos de primera vista gzip (53 activos) | 816.9 KiB | 1228.8 KiB |
 | GLB más pesado (`estadio-hidalgo/lod1.glb`) | 246.5 KiB | 250 KiB |
 
@@ -76,7 +76,7 @@ node scripts/size-report.mjs /tmp/size-dist
 
 | Medición | Valor | Presupuesto |
 |---|---:|---:|
-| JS inicial gzip | 326.3 KiB | 330 KiB |
+| JS inicial gzip | 326.3 KiB | 340 KiB |
 | Datos de primera vista gzip | 816.9 KiB | 1228.8 KiB |
 | GLB más pesado (`estadio-hidalgo/lod1`) | 246.5 KiB | 250 KiB |
 
