@@ -221,6 +221,92 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 .btn-inline:hover { background: rgba(181, 79, 52, 0.2); }
 
+/* Selector de idioma */
+.lang-switcher {
+  position: fixed;
+  z-index: 22;
+  top: max(12px, env(safe-area-inset-top));
+  right: calc(max(10px, env(safe-area-inset-right)) + 46px);
+}
+.lang-btn {
+  height: 38px;
+  padding: 0 9px 0 8px;
+  border-radius: 5px;
+  border: 1px solid var(--hairline);
+  background: var(--card);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px -6px rgba(58, 40, 22, 0.24);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.lang-btn:hover { background: #fffdf8; }
+.lang-btn[aria-expanded='true'] {
+  background: var(--card-solid);
+  border-color: var(--hairline-strong);
+  color: var(--terra-deep);
+}
+.lang-globe { width: 14px; height: 14px; color: var(--terra); flex: none; }
+.lang-code { min-width: 1.9em; text-align: center; }
+.lang-chev { width: 11px; height: 11px; color: var(--ink-soft); transition: transform 0.18s ease; flex: none; }
+.lang-btn[aria-expanded='true'] .lang-chev { transform: rotate(180deg); color: var(--terra-deep); }
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 190px;
+  padding: 5px;
+  background: var(--card-solid);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 2px;
+}
+.lang-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 560;
+  text-align: left;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.lang-option:hover { background: rgba(181, 79, 52, 0.08); }
+.lang-option.is-active {
+  background: var(--terra-soft);
+  color: var(--terra-deep);
+  font-weight: 700;
+}
+.lang-opt-code {
+  min-width: 30px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  color: var(--terra-deep);
+  background: rgba(181, 79, 52, 0.1);
+  border-radius: 3px;
+  padding: 2px 4px;
+  text-align: center;
+}
+.lang-option.is-active .lang-opt-code {
+  background: var(--terra);
+  color: #fff9f0;
+}
+.lang-opt-label { white-space: nowrap; }
+
 /* Controles derechos */
 .map-controls {
   position: fixed;
@@ -582,6 +668,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   .brand-plate { top: 20px; left: 20px; padding: 14px 20px 13px 18px; }
   .brand-rule { margin-bottom: 9px; }
   .legend-card { top: 152px; left: 20px; min-width: 214px; }
+  .lang-switcher { top: 20px; right: 69px; }
+  .lang-btn { height: 40px; padding: 0 10px 0 9px; font-size: 11.5px; }
   .map-controls { top: 20px; right: 20px; gap: 9px; }
   .ctrl { width: 40px; height: 40px; }
   .bottom-dock {
@@ -597,12 +685,14 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .brand-plate { padding: 8px 11px 8px 10px; max-width: calc(100vw - 74px); }
+  .brand-plate { padding: 8px 11px 8px 10px; max-width: calc(100vw - 128px); }
   .brand-rule { width: 22px; margin-bottom: 4px; }
   .brand-eyebrow { font-size: 8px; letter-spacing: 0.12em; }
   .brand-title { font-size: 26px; }
   .brand-sub { font-size: 11px; margin-top: 2px; gap: 4px; }
   .coords-readout { font-size: 9px; }
+  .lang-btn { padding: 0 7px 0 6px; gap: 3px; font-size: 10.5px; }
+  .lang-globe { width: 13px; height: 13px; }
   .legend-card {
     top: calc(max(12px, env(safe-area-inset-top)) + 96px);
     max-width: calc(100vw - 74px);
@@ -699,6 +789,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 /* Calles y vida urbana */
 .ctrl-vida { font-size: 10.5px; letter-spacing: 0; }
+html[lang='nhe'] .ctrl-vida { font-size: 8.8px; letter-spacing: -0.02em; }
 .streets-list {
   margin-top: 8px;
   padding-top: 7px;

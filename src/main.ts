@@ -1,5 +1,5 @@
 import './styles.css';
-import { HEIGHT_COLORS, formatCount, formatHeight, isHttpsUrl, resolveLocalUrl, sharedJson } from './data';
+import { HEIGHT_COLORS, isHttpsUrl, resolveLocalUrl, sharedJson } from './data';
 import { AtlasController, isSafeExternalUrl } from './map';
 import {
   BUILDING_FACADE_FAR_COLOR,
@@ -12,6 +12,20 @@ import { loadDistrictParts } from './district';
 import { createAtlasDetailEvent, installPlazaEnvironment, setTreeSymbolsVisible } from './plaza';
 import { createAtlasLifeEvent, defaultLifeEnabled, installCrosswalks } from './streets';
 import { PLACE_CATEGORY_LABELS, type PlaceCategory } from './places';
+import {
+  formatLocaleCount,
+  formatLocaleHeight,
+  getLocale,
+  getLocaleMeta,
+  initLocale,
+  normalizeLocale,
+  onLocaleChange,
+  renderTemplateNodes,
+  setLocale,
+  t,
+  type Locale,
+  type MessageKey,
+} from './i18n';
 import type { AtlasStatus, Landmark } from './types';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -19,6 +33,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   if (!el) throw new Error(`Elemento #${id} no encontrado`);
   return el as T;
 };
+
+initLocale();
 
 const mapEl = $('map');
 const coordsEl = $('coords-readout');
@@ -32,6 +48,8 @@ const btnAlturas = $('btn-alturas') as HTMLButtonElement;
 const detailCaption = $('detail-caption');
 const facadesLegend = $('facades-legend');
 const heightsLegend = $('heights-legend');
+const facadesNote = $('facades-note');
+const heightsNote = $('heights-note');
 const countsBox = $('counts-box');
 const countBuildings = $('count-buildings');
 const countRoads = $('count-roads');
@@ -39,6 +57,12 @@ const countParks = $('count-parks');
 const banner = $('data-banner');
 const bannerText = $('data-banner-text');
 const retryBtn = $('data-retry') as HTMLButtonElement;
+
+const langSwitcher = $('lang-switcher');
+const langToggle = $('lang-toggle') as HTMLButtonElement;
+const langCurrent = $('lang-current');
+const langMenu = $('lang-menu');
+const langOptions = Array.from(langMenu.querySelectorAll<HTMLButtonElement>('[data-lang]'));
 
 const btnCompass = $('btn-compass') as HTMLButtonElement;
 const btnZoomIn = $('btn-zoom-in');
@@ -72,13 +96,52 @@ const sourcesPop = $('sources-pop');
 const attributionText = $('attribution-text');
 const sourcesAttribution = $('sources-attribution');
 const sourcesList = $('sources-list');
+const sourcesLegalDerived = $('sources-legal-derived');
+const sourcesLegalLibs = $('sources-legal-libs');
 const toastEl = $('toast');
+const metaDescEl = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+
+const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1-0/';
+const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/';
+
+const PLACE_CATEGORY_KEYS: Record<PlaceCategory, MessageKey> = {
+  mall: 'places.cat.mall',
+  supermarket: 'places.cat.supermarket',
+  market: 'places.cat.market',
+  hospital: 'places.cat.hospital',
+  school: 'places.cat.school',
+  university: 'places.cat.university',
+  theatre: 'places.cat.theatre',
+  museum: 'places.cat.museum',
+  church: 'places.cat.church',
+  stadium: 'places.cat.stadium',
+  square: 'places.cat.square',
+  government: 'places.cat.government',
+  station: 'places.cat.station',
+  fuel: 'places.cat.fuel',
+  monument: 'places.cat.monument',
+  hotel: 'places.cat.hotel',
+  library: 'places.cat.library',
+};
 
 let atlas: AtlasController | null = null;
 let currentItems: Landmark[] = [];
+let droppedCount = 0;
 let selectedId: string | null = null;
 let lastLods: Record<string, 0 | 1> = {};
+let lastStatus: AtlasStatus | null = null;
+let lastCamera: { bearing: number; center: [number, number]; zoom: number } | null = null;
+let initErrorMessage: string | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+function createExternalLink(href: string, label: string): HTMLAnchorElement {
+  const a = document.createElement('a');
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = label;
+  return a;
+}
 
 function showToast(message: string): void {
   toastEl.textContent = message;
@@ -87,6 +150,34 @@ function showToast(message: string): void {
   toastTimer = setTimeout(() => {
     toastEl.hidden = true;
   }, 3600);
+}
+
+function setLangMenuOpen(open: boolean): void {
+  langToggle.setAttribute('aria-expanded', String(open));
+  langMenu.hidden = !open;
+}
+
+langToggle.addEventListener('click', () => {
+  setLangMenuOpen(langToggle.getAttribute('aria-expanded') !== 'true');
+});
+
+for (const opt of langOptions) {
+  opt.addEventListener('click', () => {
+    const code = normalizeLocale(opt.dataset.lang);
+    if (code) setLocale(code);
+    setLangMenuOpen(false);
+    langToggle.focus();
+  });
+}
+
+function syncLangSwitcher(locale: Locale): void {
+  const meta = getLocaleMeta(locale);
+  langCurrent.textContent = meta.short;
+  for (const opt of langOptions) {
+    const active = opt.dataset.lang === locale;
+    opt.classList.toggle('is-active', active);
+    opt.setAttribute('aria-checked', String(active));
+  }
 }
 
 function setLegendOpen(open: boolean): void {
@@ -118,14 +209,23 @@ function setPlacesOpen(open: boolean): void {
 
 interface CityPlace {
   name: string;
-  label: string;
+  cat: PlaceCategory;
   rank: number;
   center: [number, number];
-  folded: string;
 }
 
 const MAX_CITY_RESULTS = 40;
 let cityPlaces: CityPlace[] = [];
+
+function placeCategoryLabel(cat: PlaceCategory): string {
+  return t(PLACE_CATEGORY_KEYS[cat]);
+}
+
+function placeMatchesQuery(place: CityPlace, q: string): boolean {
+  const localized = placeCategoryLabel(place.cat);
+  const spanish = PLACE_CATEGORY_LABELS[place.cat];
+  return fold(`${place.name} ${localized} ${spanish}`).includes(q);
+}
 
 /** Lugares de OSM ya dibujados en el mapa, para el buscador. */
 async function loadCityPlaces(): Promise<void> {
@@ -134,10 +234,12 @@ async function loadCityPlaces(): Promise<void> {
       features: Array<{ properties: { name: string; cat: PlaceCategory; rank: number }; geometry: { coordinates: [number, number] } }>;
     };
     cityPlaces = raw.features
-      .map(({ properties: p, geometry }) => {
-        const label = PLACE_CATEGORY_LABELS[p.cat];
-        return { name: p.name, label, rank: p.rank, center: geometry.coordinates, folded: fold(`${p.name} ${label}`) };
-      })
+      .map(({ properties: p, geometry }) => ({
+        name: p.name,
+        cat: p.cat,
+        rank: p.rank,
+        center: geometry.coordinates,
+      }))
       .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'es'));
     renderPlaceList();
   } catch (err) {
@@ -161,6 +263,19 @@ function fold(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
+function syncPlacesSubtitle(): void {
+  if (droppedCount > 0) {
+    placesSubtitle.textContent = t('places.subtitleDropped', { count: droppedCount });
+    return;
+  }
+  const focusName = atlas?.getFocusName();
+  if (focusName && focusName !== 'Centro de Pachuca') {
+    placesSubtitle.textContent = focusName;
+    return;
+  }
+  placesSubtitle.textContent = t('places.subtitleDefault');
+}
+
 function renderPlaceList(): void {
   const q = fold(placeSearch.value.trim());
   const filtered = q
@@ -171,17 +286,17 @@ function renderPlaceList(): void {
   placesCount.textContent = String(currentItems.length + cityPlaces.length);
   const listed = new Set(filtered.map((l) => fold(l.name)));
   const cityMatches = q
-    ? cityPlaces.filter((p) => p.folded.includes(q) && !listed.has(fold(p.name))).slice(0, MAX_CITY_RESULTS)
+    ? cityPlaces.filter((p) => placeMatchesQuery(p, q) && !listed.has(fold(p.name))).slice(0, MAX_CITY_RESULTS)
     : [];
 
   if (currentItems.length === 0) {
     placesEmpty.hidden = false;
-    placesEmpty.textContent = 'Aún no hay lugares publicados en landmarks/index.json. El mapa se actualizará al cargar el archivo local.';
+    placesEmpty.textContent = t('places.emptyNoIndex');
     return;
   }
   if (filtered.length + cityMatches.length === 0) {
     placesEmpty.hidden = false;
-    placesEmpty.textContent = 'No hay lugares que coincidan con la búsqueda.';
+    placesEmpty.textContent = t('places.emptyNoMatches');
     return;
   }
   placesEmpty.hidden = true;
@@ -210,11 +325,11 @@ function renderPlaceList(): void {
     }
     if (lm.height_m !== null) {
       const h = document.createElement('span');
-      h.textContent = formatHeight(lm.height_m);
+      h.textContent = formatLocaleHeight(lm.height_m);
       meta.append(h);
     } else if (lm.model) {
       const s = document.createElement('span');
-      s.textContent = 'Con modelo georeferenciado';
+      s.textContent = t('places.georefModel');
       meta.append(s);
     }
     left.append(name);
@@ -245,7 +360,7 @@ function renderPlaceList(): void {
     name.textContent = place.name;
     const meta = document.createElement('span');
     meta.className = 'place-item-meta';
-    meta.textContent = place.label;
+    meta.textContent = placeCategoryLabel(place.cat);
     left.append(name, meta);
     btn.append(left);
     li.append(btn);
@@ -264,16 +379,18 @@ function renderDetail(landmark: Landmark | null): void {
   selectedId = landmark.id;
   detailCard.hidden = false;
   bottomDock.classList.add('is-detail');
-  detailKicker.textContent = landmark.model ? 'Monumento con modelo 3D' : 'Lugar de interés';
+  detailKicker.textContent = landmark.model ? t('detail.kickerModel') : t('detail.kickerPoi');
   detailName.textContent = landmark.name;
   detailDesc.textContent = landmark.description;
   detailDesc.hidden = landmark.description.trim().length === 0;
   detailHeight.hidden = landmark.height_m === null;
-  if (landmark.height_m !== null) detailHeight.textContent = `Altura: ${formatHeight(landmark.height_m)}`;
+  if (landmark.height_m !== null) {
+    detailHeight.textContent = t('detail.height', { height: formatLocaleHeight(landmark.height_m) });
+  }
   detailModel.hidden = !landmark.model;
   if (landmark.model) {
     const lod = lastLods[landmark.id];
-    detailModel.textContent = lod === 1 ? 'Modelo 3D · detalle cercano' : 'Modelo 3D';
+    detailModel.textContent = lod === 1 ? t('detail.model3dClose') : t('detail.model3d');
   }
   if (landmark.source && isHttpsUrl(landmark.source)) {
     detailSource.href = landmark.source;
@@ -334,14 +451,33 @@ function syncReliefButton(available: boolean, enabled: boolean): void {
   btnRelief.setAttribute('aria-disabled', String(!available));
 }
 
+function syncReliefTitle(): void {
+  if (!lastStatus) {
+    btnRelief.title = t('controls.reliefTitleDefault');
+    return;
+  }
+  const { available, enabled } = lastStatus.dem;
+  btnRelief.title = available
+    ? enabled
+      ? t('controls.reliefHide')
+      : t('controls.reliefShow')
+    : t('controls.reliefUnavailable');
+}
+
 function updateBanner(s: AtlasStatus): void {
+  if (initErrorMessage !== null) {
+    bannerText.textContent = t('banner.initError', { message: initErrorMessage });
+    banner.hidden = false;
+    retryBtn.hidden = true;
+    return;
+  }
   let msg = '';
   if (s.tiles.state === 'unavailable') {
-    msg = 'Teselas vectoriales locales aún no disponibles (data/city.pmtiles)';
+    msg = t('banner.tilesUnavailable');
   } else if (s.info.state === 'error') {
-    msg = 'Metadatos info.json no disponibles o mal formados';
+    msg = t('banner.infoError');
   } else if (s.landmarks.state === 'error') {
-    msg = 'Índice de lugares landmarks/index.json no disponible';
+    msg = t('banner.landmarksError');
   }
   if (msg) {
     bannerText.textContent = msg;
@@ -352,58 +488,99 @@ function updateBanner(s: AtlasStatus): void {
   }
 }
 
+function renderLegendNotes(): void {
+  const info = atlas?.getInfo();
+  const shareText =
+    info && info.estimatedHeights !== null
+      ? t('legend.heightsShare', {
+          share: Math.round((100 * info.estimatedHeights) / info.counts.buildings),
+        })
+      : '';
+
+  const facadesShareSpan = document.createElement('span');
+  facadesShareSpan.className = 'heights-share';
+  facadesShareSpan.textContent = shareText || t('legend.facadesNoteDefaultShare');
+  facadesNote.replaceChildren(
+    ...renderTemplateNodes(t('legend.facadesNote'), {
+      share: () => facadesShareSpan,
+    }),
+  );
+
+  const heightsShareSpan = document.createElement('span');
+  heightsShareSpan.className = 'heights-share';
+  heightsShareSpan.textContent = shareText;
+  heightsNote.replaceChildren(
+    ...renderTemplateNodes(t('legend.heightsNote'), {
+      share: () => heightsShareSpan,
+    }),
+  );
+}
+
+function renderLegalNotes(): void {
+  sourcesLegalDerived.replaceChildren(
+    ...renderTemplateNodes(t('sources.legalDerived'), {
+      odbl: () => createExternalLink(ODBL_URL, 'ODbL 1.0 ↗'),
+      ccby: () => createExternalLink(CC_BY_URL, 'CC BY 4.0 ↗'),
+      license: () => {
+        const code = document.createElement('code');
+        code.textContent = 'LICENSE';
+        return code;
+      },
+    }),
+  );
+  sourcesLegalLibs.replaceChildren(
+    ...renderTemplateNodes(t('sources.legalLibs'), {
+      licencias: () => createExternalLink('LICENCIAS.txt', t('sources.legalLibsLink')),
+    }),
+  );
+}
+
 function renderSources(): void {
+  renderLegendNotes();
+  renderLegalNotes();
+
   const info = atlas?.getInfo();
   if (!info) {
     countsBox.hidden = true;
     attributionText.textContent = '© OpenStreetMap contributors, Overture Maps Foundation';
-    sourcesAttribution.textContent = 'info.json todavía no está disponible. Los datos geográficos y modelos se cargan desde archivos estáticos del sitio.';
+    sourcesAttribution.textContent = t('sources.infoUnavailable');
     sourcesList.replaceChildren();
     return;
   }
   countsBox.hidden = false;
-  countBuildings.textContent = formatCount(info.counts.buildings);
-  countRoads.textContent = formatCount(info.counts.roads);
-  countParks.textContent = formatCount(info.counts.parks);
-  if (info.estimatedHeights !== null) {
-    const share = Math.round((100 * info.estimatedHeights) / info.counts.buildings);
-    const note = `${share} % de los edificios no tiene altura en ninguna fuente y se dibuja a 3 m.`;
-    document.querySelectorAll('.heights-share').forEach((el) => { el.textContent = note; });
-  }
+  countBuildings.textContent = formatLocaleCount(info.counts.buildings);
+  countRoads.textContent = formatLocaleCount(info.counts.roads);
+  countParks.textContent = formatLocaleCount(info.counts.parks);
   attributionText.textContent = '© OpenStreetMap contributors, Overture Maps Foundation';
-  sourcesAttribution.textContent = info.attribution.trim() || 'Sin texto de atribución declarado en info.json.';
+  sourcesAttribution.textContent = info.attribution.trim() || t('sources.noAttribution');
 
   sourcesList.replaceChildren();
   for (const s of info.sources) {
     if (!isSafeExternalUrl(s.url)) continue;
     const li = document.createElement('li');
-    const a = document.createElement('a');
-    a.href = s.url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.textContent = `${s.name} ↗`;
-    li.append(a);
+    li.append(createExternalLink(s.url, `${s.name} ↗`));
     sourcesList.append(li);
   }
   const osmLi = document.createElement('li');
-  const osmLink = document.createElement('a');
-  osmLink.href = 'https://www.openstreetmap.org/copyright';
-  osmLink.target = '_blank';
-  osmLink.rel = 'noopener noreferrer';
-  osmLink.textContent = 'OpenStreetMap contributors: 127 árboles y áreas peatonales vía Overpass (ODbL) ↗';
-  osmLi.append(osmLink);
+  osmLi.append(createExternalLink('https://www.openstreetmap.org/copyright', t('sources.osmTreesLink')));
   sourcesList.append(osmLi);
 }
 
 function syncCameraReadout(bearing: number, center: [number, number], zoom: number): void {
+  lastCamera = { bearing, center: [center[0], center[1]], zoom };
   compassRose.style.transform = `rotate(${(-bearing).toFixed(1)}deg)`;
-  const latDir = center[1] >= 0 ? 'N' : 'S';
-  const lonDir = center[0] < 0 ? 'O' : 'E';
+  const latDir = center[1] >= 0 ? t('coords.north') : t('coords.south');
+  const lonDir = center[0] < 0 ? t('coords.west') : t('coords.east');
   coordsEl.textContent = `${Math.abs(center[1]).toFixed(4)}° ${latDir}, ${Math.abs(center[0]).toFixed(4)}° ${lonDir} · z${zoom.toFixed(1)}`;
 }
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (!langMenu.hidden) {
+      setLangMenuOpen(false);
+      langToggle.focus();
+      return;
+    }
     if (!sourcesPop.hidden) {
       sourcesPop.hidden = true;
       sourcesToggle.setAttribute('aria-expanded', 'false');
@@ -418,9 +595,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  if (sourcesPop.hidden) return;
   const target = e.target as Node;
-  if (!sourcesPop.contains(target) && !sourcesToggle.contains(target)) {
+  if (!langMenu.hidden && !langSwitcher.contains(target)) {
+    setLangMenuOpen(false);
+  }
+  if (!sourcesPop.hidden && !sourcesPop.contains(target) && !sourcesToggle.contains(target)) {
     sourcesPop.hidden = true;
     sourcesToggle.setAttribute('aria-expanded', 'false');
   }
@@ -453,7 +632,7 @@ function applyDetailMode(detail: boolean, emitEvent = true): void {
   btnFachadas.setAttribute('aria-pressed', String(detail));
   btnAlturas.classList.toggle('is-active', !detail);
   btnAlturas.setAttribute('aria-pressed', String(!detail));
-  detailCaption.textContent = detail ? 'Toda la ciudad · recreación' : 'Alturas · no levantadas en campo';
+  detailCaption.textContent = detail ? t('legend.captionFacades') : t('legend.captionHeights');
   facadesLegend.hidden = !detail;
   heightsLegend.hidden = detail;
   document.documentElement.dataset.atlasDetail = detail ? 'fachadas' : 'alturas';
@@ -463,7 +642,6 @@ function applyDetailMode(detail: boolean, emitEvent = true): void {
 
 btnFachadas.addEventListener('click', () => applyDetailMode(true));
 btnAlturas.addEventListener('click', () => applyDetailMode(false));
-applyDetailMode(true, false);
 
 // Conmutador «Vida»: encendido por defecto, apagado con prefers-reduced-motion.
 // Despacha window CustomEvent('atlas-life', { detail: boolean }) para consumidores de tráfico.
@@ -479,12 +657,63 @@ function applyVidaState(enabled: boolean, emitEvent = true): void {
   document.documentElement.dataset.atlasLife = vidaEnabled ? 'on' : 'off';
   legendLifeCaption.classList.toggle('is-on', vidaEnabled);
   legendLifeCaption.dataset.life = vidaEnabled ? 'on' : 'paused';
-  legendLifeCaption.setAttribute('title', vidaEnabled ? 'Tráfico simulado activo' : 'Tráfico simulado en pausa');
+  legendLifeCaption.setAttribute('title', vidaEnabled ? t('legend.lifeActiveTitle') : t('legend.lifePausedTitle'));
   if (emitEvent) window.dispatchEvent(createAtlasLifeEvent(vidaEnabled));
 }
 
 btnVida.addEventListener('click', () => applyVidaState(!vidaEnabled));
-applyVidaState(vidaEnabled, false);
+
+function applyTranslations(): void {
+  const locale = getLocale();
+  document.documentElement.lang = locale;
+  document.title = t('meta.title');
+  if (metaDescEl) metaDescEl.content = t('meta.description');
+
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n as MessageKey | undefined;
+    if (key) el.textContent = t(key);
+  });
+  document.querySelectorAll<HTMLElement>('[data-i18n-aria]').forEach((el) => {
+    const key = el.dataset.i18nAria as MessageKey | undefined;
+    if (key) el.setAttribute('aria-label', t(key));
+  });
+  document.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach((el) => {
+    const key = el.dataset.i18nTitle as MessageKey | undefined;
+    if (key) el.setAttribute('title', t(key));
+  });
+  document.querySelectorAll<HTMLInputElement>('[data-i18n-placeholder]').forEach((el) => {
+    const key = el.dataset.i18nPlaceholder as MessageKey | undefined;
+    if (key) el.placeholder = t(key);
+  });
+
+  syncLangSwitcher(locale);
+  applyDetailMode(detailFacades, false);
+  applyVidaState(vidaEnabled, false);
+  syncReliefTitle();
+  syncPlacesSubtitle();
+  renderSources();
+  renderPlaceList();
+
+  if (selectedId) {
+    const selected = currentItems.find((l) => l.id === selectedId) ?? null;
+    if (selected) renderDetail(selected);
+  } else {
+    detailKicker.textContent = t('detail.kickerDefault');
+  }
+
+  if (lastCamera) {
+    syncCameraReadout(lastCamera.bearing, lastCamera.center, lastCamera.zoom);
+  }
+  if (lastStatus) {
+    updateBanner(lastStatus);
+  } else if (initErrorMessage !== null) {
+    bannerText.textContent = t('banner.initError', { message: initErrorMessage });
+  }
+}
+
+onLocaleChange(() => applyTranslations());
+applyTranslations();
+
 window.dispatchEvent(createAtlasLifeEvent(vidaEnabled));
 if (reducedMotionQuery && typeof reducedMotionQuery.addEventListener === 'function') {
   reducedMotionQuery.addEventListener('change', (ev) => {
@@ -497,32 +726,24 @@ window.dispatchEvent(createAtlasDetailEvent(true));
 void loadDistrictParts().catch(() => undefined);
 AtlasController.create(mapEl, {
   onStatus: (s) => {
+    lastStatus = s;
     sync3dButton(s.is3d);
     syncReliefButton(s.dem.available, s.dem.enabled);
-    btnRelief.title = s.dem.available
-      ? s.dem.enabled
-        ? 'Ocultar relieve del terreno'
-        : 'Mostrar relieve del terreno'
-      : 'Relieve Terrarium local no disponible en este paquete';
+    syncReliefTitle();
     lastLods = s.models3d.lods;
     if (selectedId) {
       const lm = currentItems.find((l) => l.id === selectedId);
       if (lm && lm.model && !detailModel.hidden) {
-        detailModel.textContent = s.models3d.lods[lm.id] === 1 ? 'Modelo 3D · detalle cercano' : 'Modelo 3D';
+        detailModel.textContent = s.models3d.lods[lm.id] === 1 ? t('detail.model3dClose') : t('detail.model3d');
       }
     }
     updateBanner(s);
   },
   onLandmarks: (items, dropped) => {
     currentItems = items;
-    if (dropped > 0) {
-      placesSubtitle.textContent = `${dropped} entrada(s) inválida(s) omitida(s)`;
-    }
+    droppedCount = dropped;
+    syncPlacesSubtitle();
     renderPlaceList();
-    if (atlas) {
-      const focusName = atlas.getFocusName();
-      if (focusName !== 'Centro de Pachuca' && dropped === 0) placesSubtitle.textContent = focusName;
-    }
   },
   onSelect: (lm) => {
     renderDetail(lm);
@@ -540,9 +761,7 @@ AtlasController.create(mapEl, {
     controller.map.getZoom(),
   );
   renderSources();
-  if (controller.getFocusName() !== 'Centro de Pachuca') {
-    placesSubtitle.textContent = controller.getFocusName();
-  }
+  syncPlacesSubtitle();
   (window as unknown as Record<string, unknown>).__atlas = controller;
 
   // Integración de plaza, pavimento cantera y árboles reales vía controller.map.
@@ -573,8 +792,9 @@ AtlasController.create(mapEl, {
   applyDetailMode(detailFacades, false);
 
 }).catch((err) => {
+  initErrorMessage = err instanceof Error ? err.message : t('banner.unknownError');
   banner.hidden = false;
-  bannerText.textContent = `No se pudo iniciar el mapa: ${err instanceof Error ? err.message : 'error desconocido'}`;
+  bannerText.textContent = t('banner.initError', { message: initErrorMessage });
   retryBtn.hidden = true;
   console.error(err);
 });
